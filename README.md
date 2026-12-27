@@ -23,6 +23,8 @@ Send these messages in order. All details are fictional.
 
 Expect one project page with May 19 as the current date, both dated decisions in its history and one checkbox in [tasks](tasks.md). Ask for a lint review to check the links.
 
+![Rendered Markdown preview of Project Lantern showing the May 19 launch, both review decisions and the open lab access task](assets/project-lantern.png)
+
 ## Everyday requests
 
 | Say this | What the agent does |
@@ -64,3 +66,7 @@ Run `python3 check.py` for the working tree. The checker reads simple single-lin
 Artur Tyloch describes the workflow in [My LLM wiki started to rot, so I gave it one rule](https://tyloch.biz/posts/llm-wiki-second-brain-rot/). Keep a single dated value for a changing fact and preserve the decisions behind it. The checker flags undated top-level bullets under `## Current status`, `## Current state` and `## State`. The agent reviews whether a newer fact supersedes an older one.
 
 The review of frequently loaded instructions draws on Cole Medin’s [second-brain audit](https://github.com/coleam00/skills). This template implements its own checks and hook configuration.
+
+## License
+
+[MIT](LICENSE)
