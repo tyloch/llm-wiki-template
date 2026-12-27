@@ -2,12 +2,18 @@
 
 Turn scattered documents and conversations into a linked Markdown wiki maintained by a coding agent. Ask "Who owns the pilot, and why did the date change?" and follow the answer back to the original evidence.
 
-Inspired by Andrej Karpathy's *LLM Wiki* pattern. Works with a text editor, Git and a file-aware assistant. You can also open the folder as an Obsidian vault. In **Settings → Files and links**, turn off **Use `[[Wikilinks]]`** and set **New link format** to **Relative path to file**.
+Inspired by Andrej Karpathy's *LLM Wiki* pattern. Works with a text editor, Git and a file-aware assistant.
 
 ## Start a private wiki
 
 1. On GitHub choose **Use this template → Create a new repository**. Select **Private** and clone your new repository. Alternatively, unpack a source ZIP and run `git init` in the extracted folder.
-2. Open that folder in Codex or Claude Code. Paste the [setup prompt](PROMPT.md). For other agents, point them at [SCHEMA.md](SCHEMA.md).
+2. Open that folder in Codex, Claude Code or another agent that can read and edit files. Paste this prompt:
+
+   ```text
+   Read PROMPT.md and follow it to set up this wiki with me.
+   ```
+
+   The agent asks about your [profile](#choose-a-profile), language, sources and Git preferences, then offers to enable the commit check. See [the full instructions](PROMPT.md).
 3. Add a document you can share with your assistant to `sources/` or paste a dated note. Ask the agent to ingest it. Raw files stay local by default. **Summaries, links and names can still enter Git history.** Review changes before publishing.
 4. Open [the index](INDEX.md) to browse or [the dashboard](NOW.md) to plan.
 
@@ -36,7 +42,7 @@ Expect one project page with May 19 as the current date, both dated decisions in
 | Run a daily sync | Reviews configured inputs and refreshes the dashboard |
 | Lint the wiki | Reports inconsistencies before editing |
 
-These are agent workflows. No background job, account access or external service is installed. See [settings](SETTINGS.md) and [maintenance rules](SCHEMA.md). The optional structural check runs with Python 3.9+ from the repository root using `python3 check.py`.
+These are agent workflows. No background job, account access or external service is installed. See [settings](SETTINGS.md) and [maintenance rules](SCHEMA.md).
 
 ## Choose a profile
 
@@ -51,15 +57,19 @@ Profiles guide the agent during setup. Mix them freely. Only create pages you us
 
 For a private journal, check your assistant's data handling before sharing sensitive material. Git ignore rules do not limit what an assistant can read.
 
-## Enable the three checks
+## Use with Obsidian
 
-Use Python 3.9+, Git and a POSIX shell (macOS, Linux or WSL). Review the files before trusting hooks. Run commands from the repository root.
+You can open the folder as an Obsidian vault. In **Settings → Files and links**, turn off **Use `[[Wikilinks]]`** and set **New link format** to **Relative path to file**.
 
-1. **After edits**. Open the repository as a trusted project. Review and approve the project hooks in your agent, then restart the session. [Claude Code](https://code.claude.com/docs/en/hooks) reads .claude/settings.json and [Codex](https://developers.openai.com/codex/hooks/) reads .codex/hooks.json. Write, Edit, MultiEdit or apply_patch trigger advisory checks on modified and new wiki files. Shell edits may skip this step. Warnings cover required header fields, ISO dates, dated current facts, wikilinks, priority and checkbox conventions. Test manually with `python3 check.py --post-edit`. Silence means no warnings.
-2. **Before commits**. Once per clone, check `git config --get core.hooksPath` and inspect existing Git hooks. If another hook setup is active, integrate .githooks/pre-commit into it. Otherwise run `git config --local core.hooksPath .githooks`. Git now rejects invalid staged snapshots. Preview with `python3 check.py --staged`. Stage new pages and their index links together. Use plain filenames for ignored local sources, since Markdown file links must resolve in the staged snapshot.
-3. **On demand**. Ask for a wiki health check, use `/lint` in Claude Code or `$lint` in Codex. Both use the [same review instructions](.claude/skills/lint/SKILL.md). If skill discovery or symlinks are unavailable, ask the agent to read that file directly. Review findings before approving repairs.
+## Optional checks
 
-Run `python3 check.py` for the working tree. To add a wiki folder, list it in `FOLDERS` in check.py. The check flags Markdown in other folders, except sources/, hidden folders and files Git ignores. The checker reads single-line metadata (tags may also be a YAML list), inline Markdown file links and the task format in tasks.md. Use English field names even when writing content in another language. It skips URL availability, heading anchors and factual accuracy. Use the agent review for meaning and evidence. After changing the checker, run `python3 -m unittest`.
+| When | What it does | How to enable |
+| --- | --- | --- |
+| After edits | Warns about formatting and undated facts | Approve the project hooks in Claude Code or Codex |
+| Before commits | Rejects commits with structural errors | Accept the offer during setup or enable it manually |
+| On demand | Reviews contradictions, stale facts and evidence | Ask for a wiki health check |
+
+The first two need Python 3.9+. See [setup, limits and customization](CHECKS.md).
 
 ## Credits
 
