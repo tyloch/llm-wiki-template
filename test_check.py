@@ -31,6 +31,19 @@ class CurrentStatus(unittest.TestCase):
             with self.subTest(bullet):
                 self.assertEqual(self.status(bullet), [])
 
+    def test_date_emphasis(self):
+        for marker in ("_", "__"):
+            self.assertEqual(self.status(f"- {marker}2026-04-08{marker} Live"), [])
+        self.assertEqual(self.status("- 2026-04-08_suffix"), [UNDATED])
+
+    def test_indented_top_level_blocks(self):
+        for spaces in (" ", "  ", "   "):
+            with self.subTest(spaces):
+                self.assertEqual(self.status(spaces + "- Soon"), [UNDATED])
+                self.assertEqual(self.status(spaces + "Soon"), [PROSE])
+        self.assertEqual(self.status("  - 2026-04-08 Live\n    - detail\n  - Soon"), [UNDATED])
+        self.assertEqual(self.status("- 2026-04-08 Live\n### Next\n  - Soon"), [UNDATED])
+
     def test_target_date_is_not_an_as_of_date(self):
         self.assertEqual(self.status("- Launch is scheduled for 2026-05-19."), [UNDATED])
 
@@ -56,6 +69,10 @@ class Obsidian(unittest.TestCase):
         for tags in ("tags: []", "tags: [pilot]", "tags:\n  - pilot\n  - lab", "tags:\n- pilot"):
             with self.subTest(tags):
                 self.assertEqual(issues(tags=tags), [])
+
+    def test_tag_list_with_blank_lines_and_comments(self):
+        self.assertEqual(issues(tags="tags:\n\n  # group\n  - lab"), [])
+        self.assertEqual(issues(tags="tags:\n  # group\nother:\n  - lab"), ["missing tags"])
 
     def test_missing_tags_fail(self):
         for tags in ("tags:", "other: x", "tags:\nother:\n  - x"):
@@ -106,6 +123,28 @@ class Repository(unittest.TestCase):
     def run_check(self, staged=False, post=False):
         return list(check.check(staged, post))
 
+    def test_bracketed_citations_still_check_destinations(self):
+        self.write("NOW.md", page("[[1]](tasks.md) [[2]](missing.md)"))
+        self.assertEqual(self.run_check(), ["NOW.md -> missing.md"])
+
+    def test_code_examples_do_not_mask_real_wikilinks(self):
+        for fence in ("~~~", "```"):
+            example = fence + fence[0]
+            sample = f"{example}text\n[[example]]\n{fence}\n[bad](missing.md)\n{example}\n"
+            self.write("NOW.md", page(sample + "``[[inline]]``"))
+            self.assertEqual(self.run_check(), [])
+            self.write("NOW.md", page(sample + "[[real]]"))
+            self.assertEqual(self.run_check(), [f"NOW.md: {WIKILINK}"])
+
+    def test_inline_backticks_do_not_open_a_fence(self):
+        self.write("NOW.md", page("```[[sample]]```\n[[real]]"))
+        self.assertEqual(self.run_check(), [f"NOW.md: {WIKILINK}"])
+
+    def test_empty_index_still_reports_missing_pages(self):
+        self.write("INDEX.md", page())
+        self.assertEqual(self.run_check(), [
+            f"Missing from INDEX.md: {name}" for name in ("NOW.md", "log.md", "tasks.md")])
+
     def test_both_modes_pass_and_find_broken_links(self):
         self.write("projects/zażółć.md", page("Zażółć\n[now](../NOW.md)"))
         self.write("projects/empty.md", "")
@@ -139,13 +178,22 @@ class Repository(unittest.TestCase):
             self.assertEqual(self.run_check(staged=True), [])
         self.assertEqual(popen.call_count, 2)
 
-    def test_merge_conflict_is_reported(self):
+    def conflict(self, name):
         self.git("add", "-A")
-        oid = self.git("rev-parse", ":NOW.md").decode().strip()
-        entries = f"0 {'0' * len(oid)}\tNOW.md\n" + "".join(
-            f"100644 {oid} {stage}\tNOW.md\n" for stage in (1, 2, 3))
+        oid = self.git("rev-parse", ":" + name).decode().strip()
+        entries = f"0 {'0' * len(oid)}\t{name}\n" + "".join(
+            f"100644 {oid} {stage}\t{name}\n" for stage in (1, 2, 3))
         self.git("update-index", "--index-info", input=entries.encode())
+
+    def test_merge_conflict_is_reported(self):
+        self.conflict("NOW.md")
         self.assertEqual(self.run_check(staged=True), ["NOW.md: unresolved merge conflict"])
+
+    def test_index_conflict_preserves_unrelated_errors(self):
+        self.write("NOW.md", page("[[bad]]"))
+        self.conflict("INDEX.md")
+        self.assertEqual(self.run_check(staged=True), [
+            "INDEX.md: unresolved merge conflict", f"NOW.md: {WIKILINK}"])
 
     def test_post_edit_checks_only_changed_files(self):
         self.write("NOW.md", page("[[old]]"))

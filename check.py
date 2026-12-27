@@ -47,12 +47,30 @@ def valid_date(value):
         return False
 
 
+# Allow a bracketed citation number or label inside a Markdown link.
+LINK = re.compile(r"\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\]\(([^)]+)\)")
+
+
+def without_fences(raw):
+    closing = None
+    for line in raw.splitlines(keepends=True):
+        if closing:
+            if closing.fullmatch(line.rstrip()):
+                closing = None
+        elif opening := re.match(r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})", line):
+            marker = opening[1]
+            closing = re.compile(r" {0,3}" + marker + marker[0] + "*")
+            yield "\n"
+        else:
+            yield line
+
+
 def conventions(name, body):
     header = re.match(r"^---\n(.*?)\n---(?:\n|$)", body, re.S)
     fields = dict(re.findall(r"^(\w+):[ \t]*(.*)$", header[1] if header else "", re.M))
     # Obsidian saves tags as a block list.
     if header and not fields.get("tags", "").strip():
-        block = re.search(r"^tags:[ \t]*\n[ \t]*- +(\S.*)", header[1], re.M)
+        block = re.search(r"^tags:[ \t]*\n(?:[ \t]*(?:#.*)?\n)*[ \t]*- +(\S.*)", header[1], re.M)
         fields["tags"] = block[1] if block else ""
     for key in ("type", "status", "tags"):
         if not fields.get(key, "").strip():
@@ -61,19 +79,30 @@ def conventions(name, body):
         yield "expected updated: YYYY-MM-DD"
     if name.startswith(("projects/", "ideas/")) and fields.get("priority") not in ("1", "2", "3"):
         yield "expected priority: 1, 2 or 3"
-    if re.search(r"\[\[[^\[\]\n]+\]\]", re.sub(r"`[^`\n]*`", "", body)):
+    text = re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", body)
+    if re.search(r"\[\[[^\[\]\n]+\]\]", LINK.sub("", text)):
         yield "replace [[wikilinks]] with relative Markdown links"
     state, new_block = False, True
+    # Up to three spaces can precede a top-level Markdown block. Inside a
+    # list, the parent item's content column starts its nested details.
+    content_indent = 4
     for line in body.splitlines():
-        heading = re.match(r"^#{1,6}(?=\s|$)", line)
+        stripped = line.lstrip(" ")
+        indent = len(line) - len(stripped)
+        heading = indent < content_indent and re.match(r"^#{1,6}(?=\s|$)", stripped)
+        if heading:
+            content_indent = 4
         if heading and len(heading[0]) <= 2:
             state = line.strip().lower() in {"## current status", "## current state", "## state"}
-        if state and re.match(r"^[-*+] ", line):
+        bullet = re.match(r"^ *[-*+] +", line)
+        if state and indent < content_indent and bullet:
+            content_indent = min(4, bullet.end())
             # The as-of date comes first. Other dates in the bullet may be targets.
-            as_of = re.match(r"^[-*+] +[*_\[(]*(\d{4}-\d{2}-\d{2})\b", line)
+            as_of = re.match(r"[*_\[(]*(\d{4}-\d{2}-\d{2})_{0,2}(?!\w)", line[bullet.end():])
             if not as_of or not valid_date(as_of[1]):
                 yield "start each current state bullet with its as-of date (YYYY-MM-DD)"
-        elif state and new_block and re.match(r"^\S", line) and not heading:
+        elif state and new_block and indent < content_indent and stripped.strip() and not heading:
+            content_indent = 4
             yield "write current state as dated top-level bullets"
         new_block = bool(heading) or not line.strip()
         if not re.match(r"^\s*[-*+] \[[ xX]\]", line):
@@ -103,7 +132,7 @@ def check(staged, post):
     if post:
         dirty = git("ls-files", "-m", "-o", "--exclude-standard", "-z")
         targets &= set((dirty + git("diff", "--cached", "--name-only", "-z")).split("\0"))
-    indexed = set()
+    indexed = None
     for name in sorted(targets):
         if name not in files:
             yield f"Missing file {name}"
@@ -116,13 +145,15 @@ def check(staged, post):
             yield f"{name}: expected a regular wiki file"
             continue
         raw = blobs[oids[name]].decode() if staged else path.read_text(encoding="utf-8")
-        body = re.sub(r"<!--.*?-->|[\x60]{3}.*?[\x60]{3}", "", raw, flags=re.S)
+        body = re.sub(r"<!--.*?-->", "", "".join(without_fences(raw)), flags=re.S)
         if name in pages | CORE:
             for issue in conventions(name, body):
                 yield f"{name}: {issue}"
         if post:
             continue
-        for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", body):
+        if name == "INDEX.md":
+            indexed = set()
+        for link in LINK.findall(body):
             url = urlsplit(link)
             if url.scheme or url.netloc or not url.path:
                 continue
@@ -133,7 +164,7 @@ def check(staged, post):
                 yield f"{name} -> {link}"
             if name == "INDEX.md":
                 indexed.add(dest)
-    if not post:
+    if indexed is not None:
         for name in sorted((pages | CORE) - indexed - {"INDEX.md"}):
             yield f"Missing from INDEX.md: {name}"
 
