@@ -1,5 +1,8 @@
 """Tests for check.py. Run with python3 -m unittest from the repository root."""
+import os
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -94,6 +97,30 @@ class Tasks(unittest.TestCase):
         self.assertEqual(issues("- [ ] Go"), ["move checkboxes to tasks.md"])
 
 
+    def test_due_dates_in_either_style(self):
+        for text in (", due 2026-13-45", " (due 2026-13-45)", " due: 2026-13-45", ", due soon"):
+            with self.subTest(text):
+                self.assertEqual(issues("- [ ] [P1] Go" + text, name="tasks.md"), ["invalid due date"])
+        for text in (" (due 2026-05-05)", " to settle rent due to the landlord", ""):
+            with self.subTest(text):
+                self.assertEqual(issues("- [ ] [P1] Go" + text, name="tasks.md"), [])
+
+    def test_link_named_x_is_not_a_checkbox(self):
+        self.assertEqual(issues("- [x](a.md)"), [])
+
+
+class Metadata(unittest.TestCase):
+    def test_quoted_values(self):
+        for quote in "\"'":
+            text = page().replace("2026-04-08", f"{quote}2026-04-08{quote}")
+            self.assertEqual(list(check.conventions("projects/a.md", text)), [])
+        self.assertEqual(issues(tags='tags: ""'), ["missing tags"])
+
+    def test_title_placeholder(self):
+        self.assertEqual(issues("{Title}"), ["replace the {Title} placeholder"])
+        self.assertEqual(issues("`{Title}`"), [])
+
+
 class Repository(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -122,6 +149,62 @@ class Repository(unittest.TestCase):
 
     def run_check(self, staged=False, post=False):
         return list(check.check(staged, post))
+
+    def both(self):
+        self.git("add", "-A")
+        found = self.run_check()
+        self.assertEqual(self.run_check(staged=True), found)
+        return found
+
+    def test_link_forms(self):
+        self.write("projects/a b.md", page())
+        self.index("projects/a%20b.md")
+        self.write("NOW.md", page("[a](tasks.md \"Title (x)\") [b](tasks.md 'T') `[c](gone.md)` "
+                                  "[`d`](tasks.md) [e](<projects/a b.md>) [f](projects/a b.md)"))
+        self.assertEqual(self.both(), [])
+        self.write("NOW.md", page("[a](gone.md \"Title\") [`b`](lost.md)"))
+        self.assertEqual(self.both(), ["NOW.md -> gone.md", "NOW.md -> lost.md"])
+
+    def test_folder_links(self):
+        self.write("projects/a.md", page("[here](.) [root](../) [folder](../projects/)"))
+        self.index("projects/a.md")
+        self.assertEqual(self.both(), [])
+        self.write("projects/a.md", page("[gone](../nowhere/)"))
+        self.assertEqual(self.both(), ["projects/a.md -> ../nowhere/"])
+
+    def test_windows_line_endings(self):
+        self.git("config", "core.autocrlf", "false")
+        (self.root / "NOW.md").write_bytes(page("[a](tasks.md)\n").replace("\n", "\r\n").encode())
+        self.assertEqual(self.both(), [])
+
+    def test_undecodable_page_is_named(self):
+        (self.root / "NOW.md").write_bytes(b"\xff\xfe")
+        self.assertEqual(self.both(), ["NOW.md: expected UTF-8 text"])
+
+    def test_pages_outside_wiki_folders(self):
+        self.write(".gitignore", "ignored/\n")
+        for name in ("sources/README.md", ".claude/x.md", "ignored/x.md"):
+            self.write(name, "x")
+        self.assertEqual(self.both(), [])
+        self.write("decisions/a.md", page())
+        expected = ["decisions/a.md: move to a wiki folder or add decisions to FOLDERS in check.py"]
+        self.assertEqual(self.run_check(post=True), expected)
+        self.assertEqual(self.both(), expected)
+
+    def test_without_a_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("INDEX.md", "NOW.md", "tasks.md", "log.md"):
+                shutil.copy(self.root / name, tmp)
+            shutil.copy(check.__file__, tmp)
+            env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(tmp).resolve().parent)}
+            for args, code, text in (([], 0, "passed"), (["--staged"], 1, "git init"),
+                                     (["--post-edit"], 1, "git init")):
+                with self.subTest(args):
+                    done = subprocess.run([sys.executable, "check.py", *args], cwd=tmp, env=env,
+                                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    self.assertEqual(done.returncode, code)
+                    self.assertIn(text, done.stdout.decode())
+                    self.assertNotIn("Traceback", done.stdout.decode())
 
     def test_bracketed_citations_still_check_destinations(self):
         self.write("NOW.md", page("[[1]](tasks.md) [[2]](missing.md)"))

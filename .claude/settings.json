@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/check.py\" --post-edit"
+            "command": "if root=$(git rev-parse --show-toplevel 2>/dev/null); then python3 \"$root/check.py\" --post-edit; fi"
           }
         ]
       }
