@@ -8,7 +8,7 @@ tags: []
 
 ## Relationship
 
-## Current needs
+## Current status
 
 ## Projects
 

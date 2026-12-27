@@ -7,7 +7,7 @@ tags: []
 # Tasks
 
 <!-- Format
-- [ ] [P2] Action - [Project](projects/name.md), due YYYY-MM-DD, effort 2h (source, added YYYY-MM-DD)
+- [ ] [P2] Action - [Project](projects/name.md), due YYYY-MM-DD (source, added YYYY-MM-DD)
 -->
 
 ## Open
