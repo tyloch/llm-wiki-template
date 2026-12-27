@@ -35,18 +35,22 @@ Expect one project page with May 19 as the current date, both dated decisions in
 
 ![Rendered Markdown preview of Project Lantern showing the May 19 launch, both review decisions and the open lab access task](assets/project-lantern.png)
 
-## Everyday requests
+## Everyday requests and skills
 
-| Say this | What the agent does |
-| --- | --- |
-| Ingest sources/brief.md | Connects evidence to existing pages |
-| Note that the pilot was approved | Records a dated observation |
-| What did we decide last month? | Answers with citations |
-| Triage this request for Friday | Checks commitments and suggests dates |
-| Run a daily sync | Reviews configured inputs and refreshes the dashboard |
-| Lint the wiki | Reports inconsistencies before editing |
+Ask in plain language or use one of the six skills from the wiki folder. Claude Code uses `/` and Codex uses `$`. Add your request after the skill name.
 
-These are agent workflows. No background job, account access or external service is installed. See [settings](SETTINGS.md) and [maintenance rules](SCHEMA.md).
+| Claude Code | Codex | What happens |
+| --- | --- | --- |
+| `/note Riley approved the pilot today` | `$note Riley approved the pilot today` | Records the statement and links it from today's journal |
+| `/ingest sources/brief.md` | `$ingest sources/brief.md` | Summarizes the source, updates related pages and skips unchanged inputs |
+| `/query Why did Lantern move?` | `$query Why did Lantern move?` | Answers with dated evidence and leaves files unchanged |
+| `/triage Can I review the brief by Friday?` | `$triage Can I review the brief by Friday?` | Checks commitments and drafts a reply. Waits for approval before adding a task |
+| `/daily-sync` | `$daily-sync` | Reviews new inputs once and refreshes the journal and dashboard |
+| `/lint` | `$lint` | Reports wiki issues and asks before making repairs |
+
+Daily sync runs on request and uses only sources enabled in [settings](SETTINGS.md). It may ask how far back to look on the first run.
+
+Both agents share the [same workflows](SCHEMA.md#workflows). Codex uses relative symlinks in `.agents/skills/` to the skills in `.claude/skills/`. If your checkout or agent doesn't support skill discovery, ask in plain language, for example `Ingest sources/brief.md`.
 
 ## Choose a profile
 
