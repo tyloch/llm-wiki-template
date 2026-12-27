@@ -6,14 +6,18 @@ Inspired by Andrej Karpathy's *LLM Wiki* pattern. Works with a text editor, Git 
 
 ## Start a private wiki
 
-1. On GitHub choose **Use this template → Create a new repository**. Select **Private** and clone your new repository. Alternatively, unpack a source ZIP and run `git init` in the extracted folder.
-2. Open that folder in Codex, Claude Code or another agent that can read and edit files. Paste this prompt:
+1. Paste this prompt into Codex, Claude Code or another agent that can run commands and edit files:
 
    ```text
-   Read PROMPT.md and follow it to set up this wiki with me.
+   Set up a private wiki for me from the template https://github.com/tyloch/llm-wiki-template
+
+   Ask me for a name and a local folder. If the GitHub CLI is signed in, create a new private repository from the template and clone it. Otherwise clone the template and remove its origin remote so the wiki stays local. Then read PROMPT.md in the new folder and follow it.
    ```
 
    The agent asks about your [profile](#choose-a-profile), language, sources and Git preferences, then offers to enable the commit check. See [the full instructions](PROMPT.md).
+
+   **Prefer to copy it yourself?** Choose **Use this template → Create a new repository** on GitHub, select **Private** and clone it. Open the folder in your agent and send `Read PROMPT.md and follow it to set up this wiki with me.`
+2. Open the new folder in your agent for all later sessions so it loads the wiki's rules.
 3. Add a document you can share with your assistant to `sources/` or paste a dated note. Ask the agent to ingest it. Raw files stay local by default. **Summaries, links and names can still enter Git history.** Review changes before publishing.
 4. Open [the index](INDEX.md) to browse or [the dashboard](NOW.md) to plan.
 
