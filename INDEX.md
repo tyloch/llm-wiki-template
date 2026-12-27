@@ -12,6 +12,8 @@ tags: []
 
 ## Clients and projects
 
+## Courses and topics
+
 ## People
 
 ## Ideas and notes

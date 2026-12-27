@@ -35,3 +35,30 @@ Expect one project page with May 19 as the current date, both dated decisions in
 | Lint the wiki | Reports inconsistencies before editing |
 
 These are agent workflows. No background job, account access or external service is installed. See [settings](SETTINGS.md) and [maintenance rules](SCHEMA.md). The optional structural check runs with Python 3.9+ from the repository root using `python3 check.py`.
+
+## Choose a profile
+
+Profiles guide the agent during setup. Mix them freely. Only create pages you use.
+
+| Profile | Start with | Example request |
+| --- | --- | --- |
+| Work | Meetings, people, projects | Which decisions still need sign-off? |
+| Study | Courses, topics, notes | Compare my lecture notes with chapter 3. Cite page numbers and quiz me on the differences. |
+| Projects | Projects, ideas, journal | What did we try in the prototype and why did we change direction? |
+| Personal | Journal, topics, notes | Group my gardening observations by season and flag gaps in the evidence. |
+
+For a private journal, check your assistant's data handling before sharing sensitive material. Git ignore rules do not limit what an assistant can read.
+
+## Enable the three checks
+
+Use Python 3.9+, Git and a POSIX shell (macOS, Linux or WSL). Review the files before trusting hooks. Run commands from the repository root.
+
+1. **After edits**. Open the repository as a trusted project. Review and approve the project hooks in your agent, then restart the session. [Claude Code](https://code.claude.com/docs/en/hooks) reads .claude/settings.json and [Codex](https://developers.openai.com/codex/hooks/) reads .codex/hooks.json. Write, Edit, MultiEdit or apply_patch trigger advisory checks on modified and new wiki files. Shell edits may skip this step. Warnings cover required header fields, ISO dates, priority and checkbox conventions. Test manually with `python3 check.py --post-edit`. Silence means no warnings.
+2. **Before commits**. Once per clone, check `git config --get core.hooksPath` and inspect existing Git hooks. If another hook setup is active, integrate .githooks/pre-commit into it. Otherwise run `git config --local core.hooksPath .githooks`. Git now rejects invalid staged snapshots. Preview with `python3 check.py --staged`. Stage new pages and their index links together. Use plain filenames for ignored local sources, since Markdown file links must resolve in the staged snapshot.
+3. **On demand**. Ask for a wiki health check, use `/lint` in Claude Code or `$lint` in Codex. Both use the [same review instructions](.claude/skills/lint/SKILL.md). If skill discovery or symlinks are unavailable, ask the agent to read that file directly. Review findings before approving repairs.
+
+Run `python3 check.py` for the working tree. The checker reads simple single-line metadata, inline Markdown file links and the task format in tasks.md. Use English field names even when writing content in another language. It skips URL availability, heading anchors and factual accuracy. Use the agent review for meaning and evidence.
+
+## Credits
+
+The distinction between current state and historical events, and the review of frequently loaded instructions, draw on Cole Medin's [skills collection](https://github.com/coleam00/skills) and its second-brain audit approach. This template implements its own checks and hook configuration.

@@ -1,5 +1,6 @@
 # Wiki settings
 
+- Profile: mixed (work, study, projects or personal)
 - Purpose: personal work and learning
 - Content language: English
 - Time zone: UTC
