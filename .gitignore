@@ -1,0 +1,6 @@
+sources/*
+!sources/README.md
+.env*
+.obsidian/
+.DS_Store
+__pycache__/
