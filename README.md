@@ -75,6 +75,10 @@ You can open the folder as an Obsidian vault. In **Settings → Files and links*
 
 The first two need Python 3.9+. See [setup, limits and customization](CHECKS.md).
 
+## Report a problem
+
+If the setup, checks or instructions misbehave, ask your agent to report it or [open an issue](https://github.com/tyloch/llm-wiki-template/issues). Issues are public. The agent is told to leave out your wiki content and show you the text before submitting.
+
 ## Credits
 
 Artur Tyloch describes the workflow in [My LLM wiki started to rot, so I gave it one rule](https://tyloch.biz/posts/llm-wiki-second-brain-rot/). Keep a single dated value for a changing fact and preserve the decisions behind it. The checker flags prose and top-level bullets that do not start with an as-of date under `## Current status`, `## Current state` and `## State`. The agent reviews whether a newer fact supersedes an older one.

@@ -12,4 +12,6 @@ Use the README profile guide to tailor INDEX.md and NOW.md. Keep the core naviga
 
 Offer to enable the pre-commit check described in CHECKS.md. First confirm Python 3.9+ is available, run `git config --get core.hooksPath` and inspect existing Git hooks. Change the Git configuration only after the user agrees, and never replace another hook setup. Mention that agent hooks are separate: the user must review and approve them. Do not approve them on the user's behalf.
 
+If a setup step fails because of the template, follow the issue reporting rule in SCHEMA.md.
+
 Check the links and index, report any missing access, and show the user how to add the next note in their own language. If this session started outside the wiki folder, ask them to open that folder for later sessions so its rules and hooks load.
