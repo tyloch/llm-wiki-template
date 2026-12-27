@@ -35,7 +35,13 @@ def conventions(name, body):
         yield "expected updated: YYYY-MM-DD"
     if name.startswith(("projects/", "ideas/")) and fields.get("priority") not in ("1", "2", "3"):
         yield "expected priority: 1, 2 or 3"
+    state = False
     for line in body.splitlines():
+        if line.startswith("#"):
+            state = line.strip().lower() in {"## current status", "## current state", "## state"}
+        if state and re.match(r"^[-*+] ", line):
+            if not any(valid_date(d) for d in re.findall(r"\b\d{4}-\d{2}-\d{2}\b", line)):
+                yield "date each current state bullet with YYYY-MM-DD"
         if not re.match(r"^\s*[-*+] \[[ xX]\]", line):
             continue
         if name != "tasks.md":

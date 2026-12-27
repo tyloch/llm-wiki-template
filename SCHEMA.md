@@ -14,7 +14,7 @@ Use the profile in SETTINGS.md. Use courses/ for classes and topics/ for concept
 
 Use the relevant _template.md, replace placeholders and omit unused sections. Use ASCII kebab-case filenames. Prefix meeting and source names with YYYY-MM-DD. Journal entries live in journal/YYYY/YYYY-MM-DD.md. Use absolute dates in the configured zone. Keep type, status, updated and tags in YAML, plus numeric priority (1 to 3) on projects and ideas.
 
-Replace a superseded current value in place with its date and evidence. Append events and decisions chronologically, including why a value changed. Preserve history and append corrections. If accounts disagree without a clear supersession, label the issue **Disputed**, cite both versions and ask for resolution. Label uncertain claims **Unconfirmed**.
+Use the literal heading `## Current status` for current facts in any language. Write each as a top-level bullet with a YYYY-MM-DD date. Replace a superseded current value in place with its date and evidence. Append events and decisions chronologically, including why a value changed. Preserve history and append corrections. If accounts disagree without a clear supersession, label the issue **Disputed**, cite both versions and ask for resolution. Label uncertain claims **Unconfirmed**.
 
 Only tasks.md holds actionable checkboxes. Sort open items by priority then due date. P1 is urgent, P2 important this week, P3 backlog. Ask the user for missing effort on dated P1/P2 items. Mark it pending until supplied. Never invent commitments. Move finished items to Done with completion dates.
 
